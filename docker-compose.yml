@@ -1,0 +1,73 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: postgres
+    environment:
+      POSTGRES_DB: crypto_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: jana
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  hw1:
+    build:
+      context: .
+    image: hw1:latest
+    container_name: hw1
+    depends_on:
+      - postgres
+      - technical-service
+      - binance-service
+    env_file:
+      - .env
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/crypto_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: jana
+      TECHNICAL_SERVICE_URL: http://technical-service:8083
+      BINANCE_SERVICE_URL: http://binance-service:8082
+    ports:
+      - "8080:8080"
+
+  technical-service:
+    build:
+      context: C:\Users\User\technical_service
+    container_name: technical-service
+    depends_on:
+      - postgres
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/crypto_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: jana
+      HW1_SERVICE_URL: http://hw1:8080
+    ports:
+      - "8083:8083"
+
+  binance-service:
+    build:
+      context: C:\Users\User\binance_service
+    container_name: binance-service
+    depends_on:
+      - postgres
+    environment:
+      SERVER_PORT: 8082
+      HW1_SERVICE_URL: http://hw1:8080
+    ports:
+      - "8082:8082"
+
+  frontend:
+    build:
+      context: C:\Users\User\DataStockFrontEnd\data-stock
+    container_name: frontend
+    depends_on:
+      - hw1
+    ports:
+      - "3000:80"
+
+
+volumes:
+  pgdata:
